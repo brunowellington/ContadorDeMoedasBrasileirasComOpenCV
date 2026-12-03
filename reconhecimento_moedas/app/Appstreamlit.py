@@ -17,13 +17,11 @@ coin_values = {
 # Carregar o modelo treinado para reconhecimento de moedas
 coin_classifier = load_model("../modelo/mode_acurracy89.h5")
 
-RTC_CONFIGURATION = RTCConfiguration({"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]})
-
 class CoinRecognition(VideoTransformerBase):
     def __init__(self):
         self.frame_count = 0
 
-    def recv(self, frame):
+    def transform(self, frame):
         img = frame.to_ndarray(format="bgr24")
         coins_count = {"1 real": 0, "50 centavos": 0, "25 centavos": 0, "10 centavos": 0, "5 centavos": 0}
 
@@ -57,9 +55,13 @@ class CoinRecognition(VideoTransformerBase):
                 cv2.rectangle(img, (x, y), (x + w, y + h), (0, 255, 0), 2)
                 cv2.putText(img, coin_class, (x, y), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 255), 2)
 
-        # Exibir contagem de moedas
+        total_value = 0
+    
         for coin, count in coins_count.items():
-            st.write(f"{coin}: {count}")
+            total_value += count * coin_values[coin]
+        
+        # exibindo dinheiro total
+        cv2.putText(img, f"Total: R$ {total_value:.2f}", (10, 50), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 255), 2)
 
         return img
 
@@ -92,7 +94,7 @@ def main():
     elif choice == "Reconhecimento de Moedas pelo CV2":
         st.header("Ativar câmera")
         st.write("Clique em 'Select Device' para selecionar a WebCam de sua preferência depois clique em selecionar 'Start' para ativar o reconhecimento de moedas")
-        webrtc_ctx = webrtc_streamer(key="coin-recognition", mode=WebRtcMode.SENDRECV, rtc_configuration=RTC_CONFIGURATION, video_processor_factory=CoinRecognition)
+        webrtc_streamer(key="coin-recognition", video_processor_factory=CoinRecognition)
 
     elif choice == "Resultados":
         st.subheader("Resultados do Reconhecimento de Moedas")
